@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hold to Pour — Espresso Bar</title>
+<meta name="claude:search" content="A barista game where you build 38 classic espresso drinks by pressing and holding ingredient buttons to pour from an espresso machine, pitchers and tongs. Serve a queue of customers with patience bars, draw latte art, earn tips and share your shift card. Coffee shop, cafe, latte and cappuccino making game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--bg:#efe6da;--panel:#fbf6ef;--ink:#2a1810;--mute:#7d6556;--line:#dccbb8;--gold:#b7802c;--good:#4f7a3a;--bad:#b04a30;--glass:rgba(255,255,255,.6);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d130e;--panel:#2a1c15;--ink:#f4e8db;--mute:#b89f8c;--line:#433025;--gold:#e0a955;--good:#8cc06e;--bad:#e5765a;--glass:rgba(255,255,255,.1);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d130e;--panel:#2a1c15;--ink:#f4e8db;--mute:#b89f8c;--line:#433025;--gold:#e0a955;--good:#8cc06e;--bad:#e5765a;--glass:rgba(255,255,255,.1);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+h1,h2,.big{font-family:"Bricolage Grotesque",Georgia,serif;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:16px;height:100%;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.02em}
+.hud{color:var(--mute)}.hud b{color:var(--ink)}
+.stage{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin-top:12px;align-content:start}
+.order,.bar{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.order h2{font-size:1.9rem;font-weight:800}
+.recipe{color:var(--mute);margin:4px 0 0}
+.title{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+.mean{margin:0;flex:1 1 180px;color:var(--gold);font-style:italic;font-size:.95rem;line-height:1.35}
+.station{position:relative;height:250px;display:flex;align-items:flex-end;justify-content:center;margin-top:10px}
+.stream{position:absolute;top:0;width:10px;border-radius:5px;height:0;transition:height .12s;left:calc(50% - 22px)}
+.stream.on{height:120px}
+.cup{position:relative;width:var(--w);height:var(--h);flex:none}
+.cup .glass{position:absolute;inset:0;border:3px solid var(--line);border-top:none;border-radius:6px 6px var(--r) var(--r);background:var(--glass);overflow:hidden;display:flex;flex-direction:column-reverse}
+.cup.hd:after{content:"";position:absolute;right:-23px;top:18%;width:22px;height:45%;border:6px solid var(--line);border-left:none;border-radius:0 24px 24px 0}
+.layer{width:100%;transition:height .08s linear}
+.deco{position:absolute;top:-6px;left:0;right:0;text-align:center;font-size:30px;line-height:1;z-index:2}
+.saucer{position:absolute;bottom:-12px;left:-24px;right:-24px;height:12px;border-radius:50%;background:var(--line)}
+.fill{font-size:.85rem;color:var(--mute);text-align:center;margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+.ing{touch-action:none;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 10px;font:600 .92rem Figtree,sans-serif;display:flex;align-items:center;gap:9px;text-align:left;position:relative;overflow:hidden}
+.ing i{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.18)}
+.ing.on{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
+.ing:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.actions{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;border:none;border-radius:14px;padding:14px;font:800 1.05rem "Bricolage Grotesque",sans-serif;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.hint{color:var(--mute);font-size:.85rem;margin:0 0 10px}
+.modal{position:fixed;inset:0;background:rgba(20,10,5,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal.show{display:flex}
+.card{background:var(--panel);border-radius:22px;max-width:560px;width:100%;max-height:92%;overflow:auto;padding:22px}
+.score{font-size:3.4rem;font-weight:800;line-height:1}
+.pair{display:flex;justify-content:space-around;margin:22px 0 26px}
+.pair figure{margin:0;text-align:center}.pair figcaption{margin-top:20px;color:var(--mute);font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.ok{color:var(--good)}.off{color:var(--bad)}
+.stream{display:none}#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.snd{background:none;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:1rem;line-height:1.2;padding:2px 8px;margin-left:8px;cursor:pointer;vertical-align:middle}
+:fullscreen{background:var(--bg)}
+@media(max-height:760px) and (min-width:721px){.station{height:200px}.order,.bar{padding:14px}.ing{padding:9px 10px}}
+@media(max-width:720px){
+ body{overflow:hidden}
+ .wrap{padding:8px 10px}
+ h1{font-size:1.3rem}.hud{font-size:.82rem}
+ .stage{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;margin-top:6px}
+ .order{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px;border-radius:14px}
+ .bar{flex:none;padding:8px;border-radius:14px}
+ .order h2{font-size:1.3rem}.mean{font-size:.78rem}.recipe{font-size:.8rem;line-height:1.3;margin-top:2px}
+ .station{flex:1;height:auto;min-height:96px;margin-top:0}
+ .station .cup{zoom:.68;margin-bottom:6px}
+ .stream.on{height:60%}
+ .fill{margin-top:0;font-size:.75rem}
+ .hint{font-size:.74rem;margin:0 0 6px;text-align:center}
+ .grid{grid-template-columns:repeat(4,1fr);gap:5px}
+ .ing{padding:6px 5px;font-size:.68rem;line-height:1.15;gap:4px;border-radius:10px;min-height:36px}
+ .ing i{width:12px;height:12px}
+ .actions{margin-top:6px;gap:6px}.btn{padding:10px;font-size:.95rem}
+}
+details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;display:flex;gap:10px;align-items:center}summary span{margin-left:auto;color:var(--mute);font-size:.8rem}
+.mini{width:calc(var(--w)/5);height:calc(var(--h)/5);border:2px solid var(--ink);border-top:0;border-radius:1px 1px calc(var(--r)/5) calc(var(--r)/5)}
+.lock{opacity:.4}.lock .mini{background:var(--ink)}
+summary:focus-visible,.snd:focus-visible{outline:3px solid var(--gold)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mw{display:none}.hud{white-space:nowrap}
+.queue{display:flex;gap:6px;margin-top:8px;flex:none;min-height:42px}.queue[hidden]{display:none}
+.cust{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 7px 3px 4px;opacity:.85}
+.cust.cur{opacity:1;border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 30%,transparent)}
+.cust svg{width:32px;height:32px;flex:none;border-radius:9px}
+.ci{min-width:0;flex:1}.nm{font:600 .68rem/1.15 Figtree,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px}
+.pb i{display:block;height:100%;transform-origin:left;background:var(--good);transition:transform .25s linear}
+.m1 .pb i{background:var(--gold)}.m2 .pb i{background:var(--bad)}
+.cust .mh,.cust .mn,.cust .mg,.cust .bn,.cust .ba{display:none}.m0 .mh,.m1 .mn,.m2 .mg,.m0 .bn,.m1 .bn,.m2 .ba{display:inline}
+.station{padding-bottom:14px;margin-top:6px}
+.station .cup{zoom:var(--z,1);margin-bottom:12px}
+.counter{position:absolute;left:-4px;right:-4px;bottom:0;height:14px;border-radius:5px 5px 10px 10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 6px rgba(40,20,10,.25)}
+.counter.wood{background:repeating-linear-gradient(90deg,rgba(60,30,10,.2) 0 2px,transparent 2px 23px),linear-gradient(#a8733f,#7a4b27)}
+.counter.marble{background:linear-gradient(115deg,transparent 30%,rgba(120,125,135,.4) 31%,transparent 33%,transparent 60%,rgba(120,125,135,.3) 61%,transparent 63%),linear-gradient(#f6f4f1,#d8d4ce)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .counter.marble{filter:brightness(.72)}}
+:root[data-theme="dark"] .counter.marble{filter:brightness(.72)}
+#ah{position:absolute;right:2px;bottom:18px;width:min(28%,150px);text-align:right;font:600 .62rem/1.2 Figtree,sans-serif;color:var(--gold);pointer-events:none;z-index:4}
+.toast{position:absolute;left:50%;top:4px;transform:translateX(-50%) translateY(-6px);background:var(--ink);color:var(--bg);font:600 .76rem Figtree,sans-serif;padding:4px 10px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.layer{position:relative}
+.layer.fo:before{content:"";position:absolute;left:0;right:0;top:-7px;height:9px;background:radial-gradient(circle at 6px 8px,var(--c) 5.5px,#0000 6px) 0 0/13px 9px repeat-x,radial-gradient(circle at 4px 9px,var(--c) 3.5px,#0000 4px) 6px 0/9px 9px repeat-x}
+.dol{position:absolute;left:50%;transform:translateX(-50%);z-index:2;height:auto;pointer-events:none}
+.glass.cold:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(238,249,255,.55),rgba(238,249,255,0) 55%),radial-gradient(circle at 20% 22%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3.5px),radial-gradient(circle at 72% 14%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3.5px),radial-gradient(circle at 45% 38%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3px),radial-gradient(circle at 82% 52%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3.5px),radial-gradient(circle at 14% 60%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3px),radial-gradient(circle at 58% 72%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3.5px),radial-gradient(circle at 30% 86%,#fff 0 1px,rgba(255,255,255,.25) 2px,#0000 3px)}
+@media(max-width:720px){
+ header{flex-wrap:nowrap}h1{font-size:1.15rem}.dw{display:none}.mw{display:inline}
+ .station{min-height:128px}
+ .hint{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){.pb i,.toast{transition:none}}
+</style></head><body>
+<div class="wrap">
+<header><h1>Hold to pour</h1><div class="hud"><span class="dw">Drink </span><b id="n"></b>/<b id="nn">8</b> · <span class="dw">Score </span><b id="tot">0</b><span class="mw"> pts</span> · <span class="dw">Tips </span><b id="tips">$0</b><button class="snd" id="snd" aria-label="Sound on">🔊</button><button class="snd" id="menu">Menu</button></div></header>
+<div class="queue" id="q" role="list" aria-label="Customers waiting"></div>
+<div class="stage">
+ <section class="order">
+  <div class="title"><h2 id="name"></h2><p class="mean" id="mean"></p></div><p class="recipe" id="desc" aria-live="polite"></p><button class="snd" id="rev" style="align-self:flex-start;margin:4px 0 0" hidden>Show ingredients</button>
+  <div class="station"><div class="counter wood" id="ctr"></div><div class="stream" id="stream"></div><div id="cup"></div><canvas id="fx"></canvas><div id="ah" aria-live="polite"></div><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
+  <div class="fill" id="vol">Empty cup</div>
+ </section>
+ <section class="bar">
+  <p class="hint">Hold to pour: <b>1 s = 30 ml</b> · ice and lemon: 1 per 0.5 s</p>
+  <div class="grid" id="grid"></div>
+  <div class="actions"><button class="btn alt" id="dump">Dump cup</button><button class="btn" id="serve">Serve drink</button></div>
+ </section>
+</div></div>
+<div class="modal" id="modal"><div class="card" id="res"></div></div>
+<script>
+const RATE=30;
+// capacity ml, width, height, bottom radius, handle
+const GL={demi:[100,84,78,30,1],small:[180,86,106,16,0],bowl:[270,150,100,70,1],tall:[420,104,166,22,0],tumb:[360,112,140,18,0],mug:[270,118,134,24,1]};
+const TIERS=[["Espresso basics","Espresso,Doppio,Ristretto,Lungo,Macchiato,Espresso Romano,Americano,Long black,Red eye,Black eye"],["Milk drinks","Café noisette,Cortado,Café crème,Cappuccino,Dry cappuccino,Flat white,Breve,Latte,Double latte,Piccolo,Latte macchiato,Mocha,Mocha breve"],["Viennese & European","Café con hielo,Affogato,Café bombón,Con panna,Einspänner,Wiener Melange,Café au lait,Café con leche,Wiener Eiskaffee,Galão"],["Iced & modern","Espresso tonic,Caramel macchiato,Iced latte,Freddo cappuccino,Iced mocha"]].map(([t,l])=>[t,l.split(",")]);
+const NEED=[55,65,75],ORDER=["Latte macchiato","Long black","Café bombón","Caramel macchiato","Wiener Eiskaffee"];
+function glassOf(n){const has=l=>l.split(",").includes(n);return has("Espresso,Doppio,Ristretto,Lungo,Macchiato,Espresso Romano")?"demi":has("Cappuccino,Dry cappuccino,Flat white,Breve,Café au lait,Café con leche,Wiener Melange")?"bowl":has("Latte,Double latte,Latte macchiato,Caramel macchiato,Einspänner,Wiener Eiskaffee")?"tall":has("Café con hielo,Espresso tonic,Iced latte,Freddo cappuccino,Iced mocha")?"tumb":has("Americano,Long black,Red eye,Black eye,Mocha,Mocha breve")?"mug":"small"}
+const F=Object.fromEntries(`Espresso:Angelo Moriondo of Turin patented an early espresso machine in 1884.
+Doppio:Many cafés now pull a double shot by default.
+Ristretto:Barista tip: stop the shot early for a heavier, sweeter cup.
+Lungo:The longer pull extracts more, often adding bitterness.
+Macchiato:Only a spot of foam: the coffee should stay in charge.
+Espresso Romano:Despite the name, adding lemon isn't a common custom in Rome.
+Café noisette:Noisette means hazelnut, the colour the milk gives the coffee.
+Cortado:A Spanish favourite, best with silky milk and very little foam.
+Café crème:In France the name often covers coffee with milk as well as cream.
+Cappuccino:The name recalls the brown habits of Capuchin friars.
+Dry cappuccino:Barista tip: spoon the stiff foam gently over the shot.
+Flat white:Australia and New Zealand both claim to have invented it.
+Americano:A popular story credits American soldiers in wartime Italy.
+Breve:Half and half makes a richer, sweeter foam than milk.
+Mocha:Mocha was a Yemeni port famous for shipping coffee.
+Mocha breve:Barista tip: it is very rich, so a small cup is plenty.
+Latte:Ask for just a “latte” in Italy and you may get plain milk.
+Double latte:The second shot stops the milk from drowning the coffee.
+Café con hielo:In Spain you usually tip the hot coffee over the ice yourself.
+Affogato:Barista tip: pour the shot at the table, just before eating.
+Café bombón:Linked with Valencia; stir the layers before drinking.
+Con panna:Panna is Italian for cream.
+Red eye:Named after overnight flights.
+Black eye:A red eye with an extra shot, so go easy.
+Long black:Espresso goes on top of the water to preserve the crema.
+Piccolo:An Australian café favourite, often made with ristretto.
+Latte macchiato:Pour the espresso slowly to keep the layers distinct.
+Espresso tonic:The Swedish roaster Koppi helped popularise it around 2007.
+Einspänner:Named for a one-horse carriage; the cream helped keep coffee warm.
+Wiener Melange:Melange is the French word for mixture.
+Caramel macchiato:Starbucks introduced its version in 1996.
+Iced latte:Barista tip: add milk to the ice first, then watch the shot swirl.
+Freddo cappuccino:A Greek summer staple topped with cold frothed milk.
+Café au lait:French homes often serve it in a wide bowl at breakfast.
+Café con leche:Some Spanish cafés pour the hot milk at your table.
+Wiener Eiskaffee:Vienna's iced coffee relies on ice cream, not ice cubes.
+Iced mocha:Barista tip: stir the chocolate into the hot shot first.
+Galão:Portugal serves it in a tall glass, with far more milk than coffee.`.split("\n").map(l=>l.split(/:(.*)/)));
+let peeked=false,gk="small",practice=false,blind=false,crema=0,sv={tier:1,st:{},hard:false};
+try{Object.assign(sv,JSON.parse(localStorage.getItem("eb-save"))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem("eb-save",JSON.stringify(sv))}catch(e){}};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const I={e:["Espresso","#3b2216"],hm:["Hot milk","#f2e4cc"],sm:["Steamed milk","#e9d8bd"],fm:["Foamed milk","#fffaf1"],cr:["Heavy cream","#fff0d2"],hh:["Half & half","#f4e6c8"],w:["Hot water","#b9dcef"],ch:["Chocolate","#5b2d18"],cm:["Condensed milk","#efdcaa"],bc:["Brewed coffee","#6e4128"],ic:["Vanilla ice cream","#f6e7c6"],wc:["Whipped cream","#ffffff"],ice:["Ice cube","#d9eef7"],lm:["Lemon slice","#f4d23c"],tn:["Tonic water","#e6f2ee"],ml:["Cold milk","#f6f4ee"],cl:["Caramel","#c07a2c"]};
+const CNT={ice:"🧊",lm:"🍋"};
+const D=[["Espresso",{e:30}],["Doppio",{e:60}],["Ristretto",{e:22}],["Lungo",{e:90}],["Macchiato",{e:60,fm:10}],["Espresso Romano",{e:30,lm:1}],["Café noisette",{e:60,hm:30}],["Cortado",{e:60,fm:30}],["Café crème",{e:60,cr:30}],["Cappuccino",{e:60,sm:60,fm:60}],["Dry cappuccino",{e:60,fm:120}],["Flat white",{e:60,sm:120}],["Americano",{e:60,w:90}],["Breve",{e:60,hh:90}],["Mocha",{e:60,ch:60,sm:30}],["Mocha breve",{e:60,ch:60,hh:60}],["Latte",{e:60,sm:300,fm:2}],["Double latte",{e:120,sm:240,fm:2}],["Café con hielo",{e:60,ice:2}],["Affogato",{e:60,ic:90}],["Café bombón",{cm:60,e:60}],["Con panna",{e:60,wc:90}],["Red eye",{e:30,bc:120}],["Black eye",{e:60,bc:120}],["Long black",{w:90,e:60}],["Piccolo",{e:30,sm:90}],["Latte macchiato",{sm:200,e:60,fm:60}],["Espresso tonic",{ice:2,tn:120,e:60}],["Einspänner",{e:60,wc:60}],["Wiener Melange",{e:90,fm:90}],["Caramel macchiato",{sm:240,e:60,fm:30,cl:20}],["Iced latte",{ice:3,ml:180,e:60}],["Freddo cappuccino",{e:60,ice:3,ml:60}],["Café au lait",{bc:120,hm:120}],["Café con leche",{e:60,hm:60}],["Wiener Eiskaffee",{ic:60,e:60,wc:60}],["Iced mocha",{ice:3,ch:30,ml:150,e:60}],["Galão",{e:30,sm:90,fm:30}]];
+const M={"Espresso":"Italian for “pressed out”: hot water forced through the coffee under pressure.","Doppio":"Italian for “double”: two shots in one cup.","Ristretto":"Italian for “restricted”: a shorter, tighter, more concentrated shot.","Lungo":"Italian for “long”: the shot is pulled longer with more water.","Macchiato":"Italian for “stained” or “marked”: espresso marked with a spot of milk.","Espresso Romano":"“Roman espresso”: a shot served with a twist of lemon.","Café noisette":"French for “hazelnut coffee”, named for its nut-brown color, not for any nuts.","Cortado":"Spanish for “cut”: espresso cut with a little milk.","Café crème":"French for “cream coffee”.","Cappuccino":"Named for the Capuchin friars, whose brown robes match the drink’s color.","Dry cappuccino":"“Dry” means all foam and no liquid milk.","Flat white":"From Australia and New Zealand: a thin, flat layer of silky milk instead of a foam cap.","Americano":"Italian for “American”, said to come from US soldiers in Italy who watered down their espresso.","Breve":"Italian for “short”; in American cafés it means made with half & half.","Mocha":"Named after Mocha, the port in Yemen that was once the center of the coffee trade.","Mocha breve":"A mocha made “breve”, with half & half instead of milk.","Latte":"Italian for “milk”, short for caffè latte, “milk coffee”.","Double latte":"A latte built on a double shot of espresso.","Café con hielo":"Spanish for “coffee with ice”.","Affogato":"Italian for “drowned”: ice cream drowned in espresso.","Café bombón":"Spanish for “bonbon coffee”, as sweet as a piece of candy.","Con panna":"Italian for “with cream”.","Red eye":"Named after the overnight red-eye flight it helps you survive.","Black eye":"A stronger red eye: twice the espresso, a harder hit.","Long black":"Australian and New Zealand name: “black” for no milk, “long” for topped up with water. The shot goes in last to keep its crema.","Piccolo":"Italian for “small”: a baby latte.","Latte macchiato":"Italian for “stained milk”: milk marked with espresso, the reverse of a macchiato.","Espresso tonic":"Just what it says: espresso poured over tonic water and ice.","Einspänner":"German for “one-horse carriage”. Coachmen are said to have drunk it one-handed, with the cream keeping it warm.","Wiener Melange":"German for “Viennese mix”: Vienna’s classic long espresso with foamed milk.","Caramel macchiato":"A latte macchiato sweetened with caramel.","Iced latte":"Latte means “milk” in Italian; this one is served cold over ice.","Freddo cappuccino":"Italian for “cold cappuccino”, made popular in Greece: espresso over ice with cold milk on top.","Café au lait":"French for “coffee with milk”, made with brewed coffee instead of espresso.","Café con leche":"Spanish for “coffee with milk”.","Wiener Eiskaffee":"German for “Viennese iced coffee”: espresso, ice cream and whipped cream.","Iced mocha":"A mocha served cold, over ice with cold milk.","Galão":"Portuguese for “gallon”, a nod to the tall glass it comes in."};
+const $=id=>document.getElementById(id);
+const fmt=(k,v)=>CNT[k]?`${Math.round(v)} ${I[k][0].toLowerCase()}${Math.round(v)==1?"":"s"}`:`${Math.round(v)} ml ${I[k][0].toLowerCase()}`;
+const desc=r=>Object.entries(r).map(([k,v])=>fmt(k,v)).join(", ").replace(/^./,c=>c.toUpperCase());
+let queue,idx,total,layers,counts,pour=null,last=0,acc=0,history;
+let tips=0,nTot=8,art=null,eEnd=0,shiftOver=false,MS=1,vt=0,vk="",tong=0,fr=0,cs={k:""};const SP={x:0,y:34};
+
+function cupHTML(ls,cs,k=gk){
+ const [cap,w,h,r,hd]=GL[k],ml=ls.reduce((a,l)=>a+l[1],0),tp=ls.length?ls[ls.length-1]:null,
+ cold=k=="tumb"||cs.ice||ls.some(l=>["ic","ml","tn"].includes(l[0])),
+ L=ls.map(([q,v])=>`<div class="layer${q=="fm"?" fo":""}" style="height:${Math.min(100,v/cap*100)}%;background:${I[q][1]};--c:${I[q][1]}"></div>`).join(""),
+ d=Object.entries(cs).map(([q,v])=>CNT[q].repeat(Math.min(4,Math.round(v)))).join(""),
+ dol=tp&&tp[0]=="wc"?`<svg class="dol" viewBox="0 0 60 40" style="width:${Math.round(w*.5*(.6+.4*Math.min(1,tp[1]/70)))}px;bottom:calc(3px + (var(--h) - 3px) * ${Math.min(1,ml/cap)} - 4px)" aria-hidden="true"><g fill="#fff" stroke="#d7cbbb" stroke-width="1.2"><ellipse cx="30" cy="33" rx="27" ry="6.5"/><ellipse cx="30" cy="25" rx="20" ry="6"/><ellipse cx="30" cy="17.5" rx="13" ry="5.2"/><path d="M26 14c0-6 7-10 10-6-3-1-5 1-5 3z"/></g><path d="M7 33c8 4.5 38 4.5 46 0M12 25c7 4 29 4 36 0M19 17.5c4 3 18 3 22 0" fill="none" stroke="#e3d8c8"/></svg>`:"";
+ return `<div class="cup${hd?" hd":""}" style="--w:${w}px;--h:${h}px;--r:${r}px"><div class="saucer"></div><div class="glass${cold?" cold":""}">${L}</div>${dol}<div class="deco">${d}</div></div>`;
+}
+function draw(){
+ if(!$("cup").firstChild)$("cup").innerHTML=cupHTML([],{});
+ const ml=layers.reduce((a,l)=>a+l[1],0);
+ $("vol").textContent=ml>GL[gk][0]?"Overflowing!":ml?`${Math.round(ml/GL[gk][0]*100)}% full`:"Empty cup";artMsg();
+}
+function newShift(){practice=false;shiftOver=false;tips=0;$("ctr").className="counter "+(Math.random()<.5?"wood":"marble");const open=TIERS.slice(0,sv.tier).flatMap(t=>t[1]);queue=D.filter(d=>open.includes(d[0])).sort(()=>Math.random()-.5).slice(0,8).map(d=>[d[0],d[1],mkCust(d)]);nTot=queue.length;idx=0;total=0;history=[];next()}
+function next(){
+ $("modal").classList.remove("show");
+ if(idx>=queue.length)return summary();
+ const [n,r]=queue[idx];layers=[];counts={};lvl=0;parts=[];bods=[];wh.fill(0);wv.fill(0);
+ $("name").textContent=n;$("mean").textContent=M[n]||"";peeked=false;blind=sv.hard||!!sv.train;recipe();crema=0;gk=glassOf(n);$("cup").innerHTML="";art=null;eEnd=0;$("n").textContent=practice?"–":history.length+1;$("nn").textContent=practice?"–":nTot;$("tot").textContent=total;updTips();draw();fitCup();renderQueue();
+}
+function recipe(){const tr=sv.train&&!peeked;$("desc").textContent=sv.hard?"Barista mode: make it from memory":tr?"Training mode: try it from memory":desc(queue[idx][1]);$("rev").hidden=!tr;if(!sv.hard&&!tr)blind=false}
+function add(k,a){
+ if(k=="e")crema=1;
+ if(CNT[k]){counts[k]=(counts[k]||0)+a;tong=1;bods.push({k,x:SP.x+(Math.random()-.5)*8,y:SP.y+6*MS,vx:(Math.random()-.5)*40,vy:0,a:Math.random()*3,va:(Math.random()-.5)*8,in:false});return}
+ const t=layers[layers.length-1];t&&t[0]==k?t[1]+=a:layers.push([k,a]);
+}
+function tick(t){
+ if(!pour)return;const dt=Math.min(.1,(t-last)/1000);last=t;
+ if(CNT[pour]){acc+=dt;while(acc>=.5){acc-=.5;add(pour,1);sfxCount(pour)}}else{add(pour,dt*RATE);if(art&&art.on&&(pour=="sm"||pour=="hm"))art.len+=dt;pourPitch();if(Math.floor(t/150)!=Math.floor((t-dt*1000)/150))buzz(5)}
+ draw();requestAnimationFrame(tick);
+}
+let AC,master,P=null,NB,muted=false;try{muted=localStorage.getItem("eb-mute")=="1"}catch(e){}
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination)}if(AC.state=="suspended")AC.resume()}
+function noise(){if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
+function tone(fr,dl,dur,type,vol,to){if(!AC)return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.2,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+function pourStart(k){if(!AC)return;pourStop();const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),foam=k=="fm"||k=="wc",t=AC.currentTime;
+ const base=foam?2600:/^(e|ch|cm|cl|ic|bc|cr)$/.test(k)?360:/^(w|tn)$/.test(k)?1200:700;
+ s.buffer=noise();s.loop=true;f.type=foam?"highpass":"bandpass";f.frequency.value=base;f.Q.value=foam?.5:1.4;l.frequency.value=foam?16:6+Math.random()*3;lg.gain.value=base*.28;l.connect(lg).connect(f.frequency);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(foam?.12:.4,t+.06);s.connect(f).connect(g).connect(master);s.start();l.start();P={s,l,g,f,base};pourPitch()}
+function pourPitch(){if(!P)return;const ml=Math.min(GL[gk][0],layers.reduce((a,x)=>a+x[1],0));P.f.frequency.setTargetAtTime(P.base*(1+ml/GL[gk][0]*1.3),AC.currentTime,.1)}
+function pourStop(){if(!P)return;const t=AC.currentTime;P.g.gain.cancelScheduledValues(t);P.g.gain.setTargetAtTime(0,t,.04);P.s.stop(t+.3);P.l.stop(t+.3);P=null}
+function sfxCount(k){if(k=="ice"){tone(2500+Math.random()*700,0,.2,"sine",.16);tone(3900,.035,.14,"sine",.08)}else tone(560,0,.15,"sine",.32,140)}
+function sfxDump(){if(!AC)return;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;s.buffer=noise();f.type="lowpass";f.frequency.setValueAtTime(2200,t);f.frequency.exponentialRampToValueAtTime(140,t+.5);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.55);s.connect(f).connect(g).connect(master);s.start();s.stop(t+.6)}
+function sfxServe(sc){tone(1900,0,.09,"triangle",.14);tone(2850,.02,.07,"sine",.06);const n=sc>=90?[523,659,784,1047]:sc>=70?[523,659,784]:sc>=40?[523,587]:[392,311];n.forEach((h,i)=>tone(h,.14+i*.11,.55,"triangle",.17))}
+function setMute(m){muted=m;$("snd").textContent=m?"🔇":"🔊";$("snd").setAttribute("aria-label",m?"Sound off":"Sound on");if(master)master.gain.value=m?0:.8;try{localStorage.setItem("eb-mute",m?"1":"0")}catch(e){}}
+$("snd").onclick=()=>{ac();setMute(!muted)};setMute(muted);
+const fx=$("fx"),cx=fx.getContext("2d"),N=40,wh=new Float32Array(N),wv=new Float32Array(N),G={X:0,W:100};let lvl=0,parts=[],bods=[],lastF=0;
+function slosh(a){for(let i=0;i<N;i++)wv[i]+=(Math.random()-.5)*a}
+function frame(t){
+ requestAnimationFrame(frame);const raw=Math.min(.25,(t-lastF)/1000||.016),dt=Math.min(.033,raw);lastF=t;
+ if(!practice&&!shiftOver&&queue&&queue[idx]&&queue[idx][2]&&!$("modal").classList.contains("show"))patTick(raw);
+ const st=fx.parentNode.getBoundingClientRect(),dpr=devicePixelRatio||1,cw=Math.round(st.width*dpr),ch=Math.round(st.height*dpr);
+ if(fx.width!=cw||fx.height!=ch){fx.width=cw;fx.height=ch}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,st.width,st.height);
+ const gl=$("cup").querySelector(".glass");if(!gl||!st.width)return;
+ const r=gl.getBoundingClientRect(),sc=r.width/GL[gk][1],b=3*sc,X=r.left-st.left+b,Y=r.top-st.top,W=r.width-2*b,H=r.height-b,R=Math.max(0,Math.min(GL[gk][3]*sc-b,W/2,H));G.X=X;G.W=W;
+ const ms=MS=Math.max(.7,Math.min(1.1,st.height/200));SP.x=X+W/2;SP.y=34*ms;
+ const pv=pour&&!CNT[pour]&&pour!="e";vt+=((pv?1:0)-vt)*Math.min(1,dt*8);if(pv)vk=pour;tong=Math.max(0,tong-dt*2.2);
+ machine(SP.x,ms,pour=="e");if(vt>.02&&vk)vessel(vk,SP.x,SP.y,vt,ms);if(tong>0)tongs(SP.x,SP.y,ms,tong);
+ const ml=layers.reduce((a,l)=>a+l[1],0);lvl+=(Math.min(1,ml/GL[gk][0])*H-lvl)*Math.min(1,dt*9);
+ const top=layers.length?I[layers[layers.length-1][0]][1]:"#3b2216";
+ for(let s=0;s<2;s++){const h=dt/2;for(let i=0;i<N;i++){const L=wh[i?i-1:0],Rr=wh[i<N-1?i+1:N-1];wv[i]+=(-28*wh[i]-2.6*wv[i]+1500*(L+Rr-2*wh[i]))*h}for(let i=0;i<N;i++){wh[i]+=wv[i]*h;const m=Math.max(0,lvl);if(wh[i]>m)wh[i]=m;if(wh[i]<-m)wh[i]=-m}}
+ const col=x=>Math.max(0,Math.min(N-1,Math.round((x-X)/W*(N-1)))),surf=x=>Y+H-lvl+wh[col(x)];
+ const kick=(x,f)=>{const c=col(x);wv[c]+=f;if(c>0)wv[c-1]+=f*.5;if(c<N-1)wv[c+1]+=f*.5};
+ const band=(c,yf)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(X,Y+H+2);for(let i=0;i<N;i++)cx.lineTo(X+W*i/(N-1),yf(i));cx.lineTo(X+W,Y+H+2);cx.closePath();cx.fill()};
+ cx.save();cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X+W,Y);cx.lineTo(X+W,Y+H-R);cx.quadraticCurveTo(X+W,Y+H,X+W-R,Y+H);cx.lineTo(X+R,Y+H);cx.quadraticCurveTo(X,Y+H,X,Y+H-R);cx.closePath();cx.clip();
+ if(lvl>.5&&ml>0){
+  let acc2=0;const cum=layers.map(l=>acc2+=l[1]);
+  for(let j=layers.length-1;j>=0;j--){const hb=cum[j]/ml*lvl,amp=j==layers.length-1?1:.3*hb/lvl;band(I[layers[j][0]][1],i=>Y+H-hb+wh[i]*amp)}
+  const sh=cx.createLinearGradient(X,0,X+W,0);sh.addColorStop(0,"rgba(255,255,255,.22)");sh.addColorStop(.25,"rgba(255,255,255,0)");sh.addColorStop(.85,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,0,.18)");cx.fillStyle=sh;cx.fillRect(X,Y,W,H);
+  cx.strokeStyle="rgba(255,255,255,.45)";cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<N;i++)cx.lineTo(X+W*i/(N-1),Y+H-lvl+wh[i]);cx.stroke();
+  if(counts.ice||layers.some(l=>l[0]=="tn"))if(Math.random()<.3)parts.push({t:"b",x:X+4+Math.random()*(W-8),y:Y+H-2,vy:-(30+Math.random()*50),r:.8+Math.random()*1.6,p:Math.random()*6});
+ }
+  if(crema>0&&layers.length&&layers[layers.length-1][0]=="e"){cx.globalAlpha=Math.min(1,crema*1.5);cx.strokeStyle="#c89350";cx.lineWidth=7*sc;cx.beginPath();for(let i=0;i<N;i++)cx.lineTo(X+W*i/(N-1),Y+H-lvl+wh[i]+3*sc);cx.stroke();cx.globalAlpha=1}
+ if(gk=="tumb"||counts.ice>0||layers.some(l=>l[0]=="ic"||l[0]=="tn"||l[0]=="ml"))iced(X,Y,W,H,sc,dpr,dt);
+ {
+ if(pour!="e")crema=Math.max(0,crema-dt/5);
+ if(!calm&&ml>10&&gk!="tumb"&&!counts.ice&&!layers.some(l=>l[0]=="ic")){cx.restore();cx.save();cx.strokeStyle="rgba(150,130,118,.35)";cx.lineWidth=2.5;for(let j=0;j<3;j++){cx.beginPath();for(let q=0;q<9;q++)cx.lineTo(X+W*(.28+j*.22)+Math.sin(t/450+q*.8+j*2)*q*.8,Y+H-lvl-8-q*6*sc);cx.stroke()}}
+ }
+ cx.restore();
+ const tp=layers.length?layers[layers.length-1]:null;
+ if(tp&&lvl>1.5){if(tp[0]=="fm")fluff(X,W,sc,surf,I.fm[1],t);else if(tp[0]=="wc")dollop(X+W/2,surf(X+W/2),W,Math.min(1,tp[1]/70))}
+ const ai=artInfo();if(ai){const ar=17*ms;artDraw(cx,Math.max(ar+4,X-ar-14*sc-4),Y+H-ar-2,ar,ai)}
+ if(pour&&!CNT[pour]){const foam=pour=="fm"||pour=="wc",yb=lvl>.5?surf(SP.x):Y+H;
+  cx.strokeStyle=I[pour][1];cx.lineCap="round";cx.lineWidth=(pour=="e"?1.7:foam?4.2:3)*Math.max(.7,sc);
+  for(const o of pour=="e"?[-3.5,3.5]:[0]){cx.beginPath();cx.moveTo(SP.x+o*ms,SP.y);cx.lineTo(SP.x+o*ms*.2+(calm?0:Math.sin(t/60)*.6),yb);cx.stroke()}
+  for(let n=0;n<(foam?2:3);n++)parts.push({t:"s",x:SP.x+(Math.random()-.5)*(foam?5:2.5),y:SP.y,vx:(Math.random()-.5)*6,vy:180+Math.random()*30,c:I[pour][1],r:foam?3.6:2.6})}
+ const sp=(x,y,c,n,f)=>{for(let k=0;k<n;k++)parts.push({t:"d",x,y,vx:(Math.random()-.5)*160,vy:-(90+Math.random()*f),c,r:1+Math.random()*1.6})};
+ for(const o of bods){
+  const s=(o.k=="ice"?20:24)*sc,sf=Y+H-lvl,sub=Math.max(0,Math.min(s,o.y+s/2-sf));o.vy+=1500*dt;
+  if(lvl>2&&sub>0){if(!o.in){o.in=true;kick(o.x,o.vy*.18);sp(o.x,sf,top,7,220);sfxCount&&0}o.vy-=sub/s*(o.k=="ice"?2600:2200)*dt;o.vy*=1-3*dt;o.vx*=1-2*dt;o.va*=1-3*dt;o.vx+=(wh[Math.min(N-1,col(o.x)+1)]-wh[Math.max(0,col(o.x)-1)])*-3*dt*60}
+  o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.va*dt;
+  if(o.y>-s&&o.y+s/2>Y+H-3*sc){o.y=Y+H-3*sc-s/2;o.vy*=-.3;o.vx*=.8;o.va*=.5}
+  if(o.x<X+s/2){o.x=X+s/2;o.vx=Math.abs(o.vx)*.4}if(o.x>X+W-s/2){o.x=X+W-s/2;o.vx=-Math.abs(o.vx)*.4}
+  for(const q of bods)if(q!==o){const dx=o.x-q.x,dy=o.y-q.y;if(Math.abs(dx)<s&&Math.abs(dy)<s*.8){const p=(s-Math.abs(dx))/2*(dx<0?-1:1)||1;o.x+=p*.5;q.x-=p*.5}}
+ }
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];
+  if(p.t=="b"){p.y+=p.vy*dt;p.p+=dt*8;p.x+=Math.sin(p.p)*.3;if(p.y<surf(p.x)){parts.splice(i,1);continue}cx.strokeStyle="rgba(255,255,255,.55)";cx.lineWidth=1;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.stroke();continue}
+  p.vy+=1400*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  const inCup=p.x>X&&p.x<X+W;
+  if(p.t=="s"&&inCup&&p.y>=surf(p.x)){kick(p.x,p.r>3?9:22);if(Math.random()<.22)sp(p.x,surf(p.x),p.c,1,170);parts.splice(i,1);continue}
+  if(p.t=="d"&&p.vy>0&&(inCup?p.y>=surf(p.x):p.y>st.height)){parts.splice(i,1);continue}
+  if(p.y>st.height+10){parts.splice(i,1);continue}
+  cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();
+ }
+ for(const o of bods){const s=(o.k=="ice"?20:24)*sc;cx.save();cx.translate(o.x,o.y);cx.rotate(o.a);
+  if(o.k=="ice"){cx.fillStyle="rgba(222,240,252,.78)";cx.strokeStyle="rgba(255,255,255,.95)";cx.lineWidth=1.2;cx.fillRect(-s/2,-s/2,s,s);cx.strokeRect(-s/2,-s/2,s,s);cx.fillStyle="rgba(255,255,255,.7)";cx.fillRect(-s/2+3,-s/2+3,s*.3,s*.15)}
+  else{cx.fillStyle="#f4d23c";cx.strokeStyle="#d9a915";cx.lineWidth=2;cx.beginPath();cx.arc(0,0,s/2,Math.PI,0);cx.closePath();cx.fill();cx.stroke();cx.fillStyle="#fbeea0";cx.beginPath();cx.arc(0,0,s/2-4,Math.PI,0);cx.closePath();cx.fill()}
+  cx.restore()}
+ const nc=(counts.ice||0)+(counts.lm||0);if(bods.length>nc)bods=[];
+}
+requestAnimationFrame(frame);
+function start(k,b){
+ if(pour)return;pour=k;buzz(8);artStart(k);b.classList.add("on");acc=0;
+ ac();if(CNT[k]){add(k,1);sfxCount(k)}else{$("stream").style.background=I[k][1];$("stream").classList.add("on");pourStart(k)}
+ draw();last=performance.now();requestAnimationFrame(tick);
+}
+function stop(){if(!pour)return;if(pour=="e")eEnd=performance.now();pourStop();setTimeout(draw,0);document.querySelectorAll(".ing.on").forEach(b=>b.classList.remove("on"));$("stream").classList.remove("on");pour=null}
+const g=$("grid");
+for(const k in I){
+ const b=document.createElement("button");b.className="ing";b.innerHTML=`<i style="background:${I[k][1]}"></i>${I[k][0]}`;
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);start(k,b)});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,stop));
+ b.addEventListener("keydown",e=>{if((e.key==" "||e.key=="Enter")&&!e.repeat){e.preventDefault();start(k,b)}});
+ b.addEventListener("keyup",e=>{if(e.key==" "||e.key=="Enter")stop()});
+ b.oncontextmenu=e=>e.preventDefault();g.appendChild(b);
+}
+function totals(){const m={};layers.forEach(([k,v])=>m[k]=(m[k]||0)+v);return Object.assign(m,counts)}
+$("dump").onclick=()=>{ac();sfxDump();slosh(160);layers=[];counts={};art=null;draw()};
+$("serve").onclick=()=>{
+ stop();const [n,r]=queue[idx],m=totals(),keys=[...new Set([...Object.keys(r),...Object.keys(m)])];
+ let err=0;const rows=keys.map(k=>{
+  const t=r[k]||0,v=m[k]||0,e=Math.min(1,Math.abs(v-t)/Math.max(t,CNT[k]?1:20));err+=e;
+  const u=CNT[k]?"":" ml";return `<tr><td>${I[k][0]}</td><td class="${e<.15?"ok":"off"}">${Math.round(v)}${u}</td><td>${t}${u}</td></tr>`}).join("");
+ let s=keys.length?Math.max(0,Math.round(100*(1-err/keys.length))):0,note="";
+ if(ORDER.includes(n)){const good=layers.map(l=>l[0]).join()==Object.keys(r).filter(k=>!CNT[k]).join();if(!good)s=Math.max(0,s-15);note=`<p class="${good?"ok":"off"}">Layer order ${good?"correct":"wrong (−15)"}. Pour: ${Object.keys(r).map(k=>I[k][0].toLowerCase()).join(", then ")}.</p>`}
+ const bonus=blind&&s>=70&&!practice?10:0;if(bonus)note+=`<p class="ok">From-memory bonus +${bonus} on shift score</p>`;
+ const ai=artInfo(),ab=ai&&!practice?ai.b:0,cu=queue[idx][2],tip=!practice&&cu&&s>=40?Math.round(s/100*cu.pat*500)/100:0;
+ if(ai)note+=`<p class="ok"><canvas id="ac" width="88" height="88" style="width:44px;height:44px;vertical-align:middle;margin-right:8px" role="img" aria-label="Latte art: ${ai.name}"></canvas>Latte art: ${ai.name}${ai.q>.85?", steady pour":", a little smudged"}${practice?"":` (+${ab} on shift score)`}</p>`;
+ if(tip)note+=`<p class="ok">Tip $${tip.toFixed(2)}: ${Math.round(cu.pat*100)}% of their patience left</p>`;
+ else if(cu&&!practice)note+=`<p class="hint">No tip this time. Faster, more accurate drinks earn tips.</p>`;
+ total+=s+bonus+ab;tips+=tip;sfxServe(s);buzz([20,40,20]);history.push([n,s,0,tip]);
+ if(!practice){const o=sv.st[n]||[0,0];sv.st[n]=[Math.max(o[0],s),o[1]+1];save()}
+ const tl=Object.entries(r).filter(([k])=>!CNT[k]),tc=Object.fromEntries(Object.entries(r).filter(([k])=>CNT[k]));
+ const word=s>=90?"Perfetto!":s>=70?"Molto bene":s>=40?"Drinkable":"Back to training";
+ $("res").innerHTML=`<div class="score">${s}<small style="font-size:1.2rem">/100</small></div><h2>${word}</h2><p class="recipe"><b>${n}</b>: ${M[n]||""}</p>
+ <div class="pair"><figure>${cupHTML(layers,counts)}<figcaption>Your drink</figcaption></figure><figure>${cupHTML(tl,tc)}<figcaption>The ${n.toLowerCase()}</figcaption></figure></div>
+ ${note}<p>${F[n]}</p>
+ <table><tr><th>Ingredient</th><th>Yours</th><th>Recipe</th></tr>${rows}</table>
+ <div class="actions"><button class="btn" id="nx">${practice?"Back to collection":idx==queue.length-1?"See shift results":"Next order"}</button></div>`;
+ idx++;$("tot").textContent=total;$("modal").classList.add("show");$("nx").onclick=practice?book:next;$("nx").focus({preventScroll:true});$("res").scrollTop=0;if(ai){const c=$("ac");c&&artDraw(c.getContext("2d"),44,44,40,ai)}updTips();
+};
+function summary(){sfxServe(100);shiftOver=true;
+ const made=history.filter(h=>!h[2]),lost=history.length-made.length,avg=history.length?Math.round(total/history.length):0,acc=history.length?history.reduce((a,h)=>a+h[1],0)/history.length:0,best=made.reduce((m,h)=>!m||h[1]>m[1]?h:m,null),tt=Math.round(tips*100)/100;
+ let up="";if(sv.tier<4&&acc>=NEED[sv.tier-1]){up=`<p class="ok">Unlocked: ${TIERS[sv.tier][0]}</p>`;sv.tier++}
+ const rec=avg>(sv.bestShift||0);if(rec)sv.bestShift=avg;save();
+ $("res").innerHTML=`<div class="score">${avg}<small style="font-size:1.2rem">/100</small></div><h2>Shift score</h2>${up}${rec?'<p class="ok">New best shift!</p>':""}
+ <p class="recipe">${made.length} drink${made.length==1?"":"s"} made${lost?`, ${lost} customer${lost==1?"":"s"} left`:""} · Tips $${tt.toFixed(2)}${best?` · Best: ${best[0]} (${best[1]})`:""}</p>
+ <div id="cardbox" style="margin:10px 0"></div>
+ <table>${history.map(([n,s,l])=>`<tr><td>${n}</td><td class="${l?"off":s>=70?"ok":"off"}">${l?"Left":s}</td></tr>`).join("")}</table>
+ <div class="actions"><button class="btn" id="nx">Start a new shift</button><button class="btn alt" id="home">Menu</button></div><div class="actions"><button class="btn alt" id="shr">Share or save shift card</button></div>`;
+ $("modal").classList.add("show");$("nx").onclick=newShift;$("home").onclick=()=>home();
+ let cv;shareCard({avg,tips:tt,made:made.length,lost,best}).then(c=>{cv=c;c.setAttribute("role","img");c.setAttribute("aria-label",`Shift card: score ${avg}, ${made.length} drinks made, tips $${tt.toFixed(2)}`);c.style.cssText="display:block;margin:0 auto;max-width:100%;max-height:34vh;border-radius:12px;border:1px solid var(--line)";const bx=$("cardbox");bx&&bx.appendChild(c)});
+ $("shr").onclick=()=>{if(cv)sendCard(cv,avg,$("shr"))}
+}
+function show(html){$("res").innerHTML=html;$("modal").classList.add("show");$("res").scrollTop=0}
+function home(resume){stop();show(`<h1>Hold to pour</h1><p class="hint">${sv.tier<4?`Average ${NEED[sv.tier-1]} in a shift to unlock ${TIERS[sv.tier][0]}.`:"All drinks unlocked."}</p>
+ <div class="actions">${resume?'<button class="btn" id="back">Resume</button>':""}<button class="btn" id="play">${resume?"New shift":"Play shift"}</button></div><div class="actions"><button class="btn alt" id="bk">Collection and practice</button></div>
+ <div class="actions"><button class="btn alt" id="train" aria-pressed="${!!sv.train}">Training: ${sv.train?"on":"off"}</button><button class="btn alt" id="hard" aria-pressed="${sv.hard}">Barista mode: ${sv.hard?"on":"off"}</button></div><div class="actions"><button class="btn alt" id="so">Sound: ${muted?"off":"on"}</button></div>
+ <p class="hint" style="margin-top:12px"><b>Customers:</b> patience bars drain while you work (and pause here). Faster, more accurate drinks earn bigger tips; when a bar runs out the customer leaves. Practice has no timer.</p>
+ <p class="hint"><b>Latte art:</b> pour steamed or hot milk onto fresh espresso in one steady hold. About 1.5 s draws a heart, 3.5 s or more a rosetta, worth up to +6 on your shift score. Stopping and restarting smudges it, and so does waiting too long after the shot.</p>`);
+ if(resume)$("back").onclick=()=>$("modal").classList.remove("show");
+ $("play").onclick=newShift;$("bk").onclick=book;
+ $("hard").onclick=()=>{sv.hard=!sv.hard;if(sv.hard)sv.train=false;save();if(queue[idx])recipe();home(resume)};
+ $("train").onclick=()=>{sv.train=!sv.train;if(sv.train)sv.hard=false;save();if(queue[idx])recipe();home(resume)};
+ $("so").onclick=()=>{ac();setMute(!muted);home(resume)};$(resume?"back":"play").focus()}
+function book(){show(`<h2>Drink collection</h2>${TIERS.map(([t,l],i)=>`<h2 style="font-size:1rem;margin-top:14px">${t}</h2>`+l.map(n=>{const g=glassOf(n),[,w,h,r]=GL[g],mini=`<i class="mini" style="--w:${w}px;--h:${h}px;--r:${r}px"></i>`,x=sv.st[n],rc=D.find(d=>d[0]==n)[1];
+ return i>=sv.tier?`<div class="lock" style="display:flex;gap:10px;padding:8px 0">${mini}Locked drink</div>`:`<details><summary>${mini}${n}<span>${x?`Best ${x[0]}, made ${x[1]}`:"Not made yet"}</span></summary><p class="recipe">${desc(rc)}</p><p>${M[n]||""} ${F[n]}</p><div class="actions"><button class="btn" data-n="${n}">Practice</button></div></details>`}).join("")).join("")}<div class="actions"><button class="btn alt" id="home">Menu</button></div>`);
+ $("home").onclick=()=>home();$("res").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{practice=true;queue=[D.find(d=>d[0]==b.dataset.n)];idx=0;total=0;history=[];next()})}
+$("menu").onclick=()=>home(true);
+$("rev").onclick=()=>{peeked=true;recipe()};
+function goFull(){
+ const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+ if(document.fullscreenElement||document.webkitFullscreenElement||!f)return;
+ try{const p=f.call(d);p&&p.catch&&p.catch(()=>{})}catch(e){}
+}
+document.addEventListener("pointerdown",goFull,true);
+document.addEventListener("keydown",goFull,true);
+goFull();
+/* ---- customers ---- */
+const SK=["#f6d3b3","#e8b88c","#c98f65","#9a6340","#6b4128"],HR=["#2b1a12","#5a3820","#a8662e","#d9b36a","#8a8f99","#b5432c"],SH=["#b04a30","#4f7a3a","#3f6f8f","#b7802c","#7a5a9a","#c9677f"],BGS=["#f2dcc0","#d9e8d2","#d6e4ee","#f0d9d2","#e6dcf0","#f3e7b8"],NM=["Mia","Leo","Ava","Noah","Zoe","Sam","Ivy","Max","Eli","Ruby","Kai","Nia"];
+const pick=a=>a[Math.random()*a.length|0];
+function mkCust(d){const ml=Object.entries(d[1]).reduce((a,[k,v])=>a+(CNT[k]?0:v),0);return{nm:pick(NM),pat:1,max:40+ml/30*2.4+Object.keys(d[1]).length*2,f:{sk:pick(SK),hr:pick(HR),sh:pick(SH),bg:pick(BGS),st:Math.random()*5|0,gl:Math.random()<.3,bd:Math.random()<.25}}}
+function face(f){const{sk,hr,sh,bg,st,gl,bd}=f,k="#2a1810";
+ const back=st==1?`<path d="M9.5 19C9 7 15 3.5 20 3.5S31 7 30.5 19v11h-5V16h-11v14h-5z" fill="${hr}"/>`:"";
+ const front=[`<path d="M11.5 15c0-8 5-10 8.5-10s8.5 2 8.5 10c-2-4-5-5.5-8.5-5.5S13.5 11 11.5 15z" fill="${hr}"/>`,
+ `<path d="M11 15.5c.5-8 5-10.5 9-10.5s8.5 2.5 9 10.5c-3-3-6-4.5-9-4.5s-6 1.5-9 4.5z" fill="${hr}"/>`,
+ `<circle cx="20" cy="5.5" r="4" fill="${hr}"/><path d="M11.5 15c0-8 5-10 8.5-10s8.5 2 8.5 10c-2-4-5-5.5-8.5-5.5S13.5 11 11.5 15z" fill="${hr}"/>`,
+ `<g fill="${hr}"><circle cx="13" cy="11" r="4.2"/><circle cx="20" cy="7.5" r="4.6"/><circle cx="27" cy="11" r="4.2"/><circle cx="11.5" cy="16" r="3"/><circle cx="28.5" cy="16" r="3"/></g>`,
+ `<path d="M10.5 14c0-7 4-10 9.5-10s9.5 3 9.5 10z" fill="${sh}"/><rect x="8.5" y="13.2" width="23" height="3" rx="1.5" fill="${sh}"/>`][st];
+ return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${bg}"/>${back}<path d="M5 40c0-9 6-12 15-12s15 3 15 12z" fill="${sh}"/><rect x="17" y="22" width="6" height="7" rx="2" fill="${sk}"/><ellipse cx="20" cy="17" rx="8.5" ry="9.5" fill="${sk}"/>${front}${bd?`<path d="M12 20c.5 9 15.5 9 16 0-1.8 2.6-4.6 4-8 4s-6.2-1.4-8-4z" fill="${hr}"/>`:""}<circle cx="16.5" cy="17.5" r="1.2" fill="${k}"/><circle cx="23.5" cy="17.5" r="1.2" fill="${k}"/><g fill="none" stroke="${k}" stroke-width="1.1" stroke-linecap="round"><g class="bn"><path d="M14 14.6h5M21 14.6h5"/></g><g class="ba"><path d="M14 13.6l5 1.8M26 13.6l-5 1.8"/></g><path class="mh" d="M16.5 22.2q3.5 3.2 7 0"/><path class="mn" d="M17 23h6"/><path class="mg" d="M16.5 24.2q3.5-3 7 0"/>${gl?'<circle cx="16.5" cy="17.5" r="3" stroke-width=".9"/><circle cx="23.5" cy="17.5" r="3" stroke-width=".9"/><path d="M19.5 17.5h1" stroke-width=".9"/>':""}</g></svg>`}
+function renderQueue(){const q=$("q");q.hidden=!!practice||!queue||!queue[idx]||!queue[idx][2];if(q.hidden)return;
+ q.innerHTML=queue.slice(idx,idx+3).map((o,i)=>{const c=o[2];return `<div class="cust${i?"":" cur"} m0" role="listitem" aria-label="${c.nm}, waiting for ${o[0]}">${face(c.f)}<div class="ci"><div class="nm">${i?o[0]:c.nm+" · "+o[0]}</div><div class="pb" role="progressbar" aria-label="Patience" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>`}).join("");updBars()}
+function updBars(){const q=$("q");if(q.hidden)return;[...q.children].forEach((el,i)=>{const o=queue[idx+i];if(!o)return;const c=o[2],m=c.pat>.55?0:c.pat>.25?1:2;if(el.dataset.m!=m){el.dataset.m=m;el.className=`cust${i?"":" cur"} m${m}`}const pb=el.querySelector(".pb"),v=Math.round(c.pat*20)*5;pb.firstChild.style.transform=`scaleX(${c.pat.toFixed(3)})`;if(pb.getAttribute("aria-valuenow")!=v)pb.setAttribute("aria-valuenow",v)})}
+let qa=0,tt=0;
+function patTick(dt){for(let i=0;i<Math.min(3,queue.length-idx);i++){const c=queue[idx+i][2];c.pat=Math.max(0,c.pat-dt/c.max*(i?.4:1));if(c.pat<=0){leave(i);return}}
+ qa+=dt;if(qa>.1){qa=0;updBars()}}
+function leave(i){const o=queue[idx+i],c=o[2];history.push([o[0],0,1,0]);buzz([60,40,60]);tone(300,0,.35,"sawtooth",.08,140);
+ toast(`${c.nm} left without their ${o[0].toLowerCase()}`);
+ if(i==0){stop();idx++;next()}else{queue.splice(idx+i,1);$("n").textContent=history.length+1;renderQueue()}}
+function toast(m){const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2400)}
+function updTips(){$("tips").textContent="$"+tips.toFixed(2)}
+function fitCup(){const st=$("cup").parentNode,h=st.clientHeight;if(!h)return;const ms=Math.max(.7,Math.min(1.1,h/200)),z=Math.max(.35,Math.min(1,(h-34*ms-20)/(GL[gk][2]+12)));st.style.setProperty("--z",z.toFixed(3))}
+/* ---- latte art ---- */
+function artStart(k){if(k=="sm"||k=="hm"){const tp=layers.length?layers[layers.length-1][0]:"";
+  if(tp=="e")art={len:0,breaks:0,on:true,age:eEnd?(performance.now()-eEnd)/1000:0};
+  else if(art&&(tp=="sm"||tp=="hm")){art.breaks++;art.on=true}else art=null}
+ else if(art)art.on=false}
+function artInfo(){const tp=layers&&layers.length?layers[layers.length-1]:null;if(!art||!tp||(tp[0]!="sm"&&tp[0]!="hm")||art.len<1.2||tp[1]<25)return null;
+ const r=art.len>=3.5,q=Math.max(.25,1-art.breaks*.35-(art.age>14?.3:0));return{t:r?"r":"h",q,p:r?Math.min(1,.35+(art.len-3.5)/2.5):Math.min(1,art.len/2.4),b:Math.round((r?6:4)*q),name:r?"rosetta":"heart"}}
+function artMsg(){const a=artInfo(),tp=layers.length?layers[layers.length-1][0]:"";let m="";
+ if(pour&&(pour=="sm"||pour=="hm")&&art&&art.on)m=art.len<1.2?"Steady… keep it smooth":art.len<3.5?"Heart forming. Hold on for a rosetta":"Rosetta forming. Release when ready";
+ else if(a)m=`Latte art: ${a.name}, ${a.q>.85?"steady":"smudged"} (+${a.b})`;
+ else if(tp=="e"&&!pour)m="Latte art: one steady milk pour. 1.5 s heart · 3.5 s+ rosetta";
+ const e=$("ah");if(e.textContent!=m)e.textContent=m}
+function artDraw(c,x,y,r,a){c.save();c.translate(x,y);const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,"#8a5430");g.addColorStop(1,"#5e3419");c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.strokeStyle="rgba(255,255,255,.7)";c.lineWidth=Math.max(1.5,r*.1);c.stroke();
+ c.beginPath();c.arc(0,0,r*.86,0,7);c.clip();c.fillStyle=c.strokeStyle=`rgba(255,247,234,${.5+.5*a.q})`;
+ if(a.t=="h"){const s=r*.6*Math.min(1,a.p*1.3);c.beginPath();c.moveTo(0,s*.95);c.bezierCurveTo(-s*1.6,s*.1,-s*.95,-s*1.05,0,-s*.35);c.bezierCurveTo(s*.95,-s*1.05,s*1.6,s*.1,0,s*.95);c.fill()}
+ else{c.lineCap="round";c.lineWidth=r*.14;const n=7;for(let i=0;i<n;i++){if(i/n>a.p)break;const yy=r*.62-i*r*.2,w=r*.55*(1-i/(n+2));c.beginPath();c.moveTo(-w,yy-r*.1);c.quadraticCurveTo(0,yy+r*.2,w,yy-r*.1);c.stroke()}c.lineWidth=r*.06;c.beginPath();c.moveTo(0,r*.72);c.lineTo(0,-r*.7);c.stroke()}
+ c.restore()}
+/* ---- machine, vessels, tongs ---- */
+const rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h);cx.fill()};
+function machine(sx,u,on){cx.save();cx.translate(sx,0);const w=64*u;
+ cx.fillStyle="#4a2e20";rr(-w,-6,2*w,22*u+6,6*u);cx.fillStyle="#cfd5da";rr(-w+5*u,2*u,2*w-10*u,4.5*u,2*u);
+ cx.fillStyle="#f3ead8";cx.beginPath();cx.arc(-w+15*u,12.5*u,4.6*u,0,7);cx.fill();cx.strokeStyle="#2a1810";cx.lineWidth=1;cx.beginPath();cx.moveTo(-w+15*u,12.5*u);cx.lineTo(-w+17.6*u,10*u);cx.stroke();
+ cx.fillStyle=on?"#ffb347":"#7a5a3a";cx.beginPath();cx.arc(w-14*u,12.5*u,2.6*u,0,7);cx.fill();
+ cx.fillStyle="#9aa4ab";rr(-13*u,16*u,26*u,6*u,2*u);cx.fillStyle="#2a1810";rr(-10*u,22*u,20*u,6*u,2*u);cx.fillStyle="#5a3a24";rr(9*u,23*u,36*u,4*u,2*u);
+ cx.fillStyle="#8b949b";rr(-5.2*u,28*u,3.4*u,5*u,1);rr(1.8*u,28*u,3.4*u,5*u,1);cx.restore()}
+const GRP={hm:"P",sm:"P",fm:"P",cr:"P",hh:"P",ml:"P",bc:"C",w:"K",ch:"B",cl:"B",cm:"B",tn:"B",ic:"S",wc:"W"};
+function vessel(k,x,y,t,u){const g=GRP[k],col=I[k][1];cx.save();cx.globalAlpha=Math.min(1,t*2.5);cx.translate(x,y);cx.lineWidth=1.2;cx.strokeStyle="#6b747b";cx.lineJoin="round";
+ if("PCK".includes(g)){cx.rotate(-t*1.75);
+  if(g=="K"){cx.fillStyle="#b9774a";cx.beginPath();cx.ellipse(21*u,12*u,14*u,11*u,0,0,7);cx.fill();cx.stroke();cx.lineWidth=3.2*u;cx.beginPath();cx.moveTo(8*u,8*u);cx.quadraticCurveTo(3*u,3*u,0,0);cx.stroke();cx.lineWidth=2.4*u;cx.beginPath();cx.arc(21*u,3*u,11*u,Math.PI*1.05,Math.PI*1.95);cx.stroke()}
+  else{cx.fillStyle=g=="C"?"rgba(225,238,242,.6)":"#bfc8ce";cx.beginPath();cx.moveTo(-3*u,-1*u);cx.lineTo(28*u,0);cx.lineTo(24*u,34*u);cx.lineTo(4*u,34*u);cx.lineTo(0,9*u);cx.closePath();cx.fill();cx.stroke();
+   if(g=="C"){cx.fillStyle=col;cx.beginPath();cx.moveTo(1.5*u,15*u);cx.lineTo(27*u,13*u);cx.lineTo(24*u,34*u);cx.lineTo(4*u,34*u);cx.closePath();cx.fill()}else{cx.fillStyle="rgba(255,255,255,.4)";cx.fillRect(6*u,8*u,3*u,24*u);cx.fillStyle=col;cx.fillRect(1*u,-1*u,26*u,2.4*u)}
+   cx.lineWidth=3*u;cx.beginPath();cx.arc(28*u,17*u,8*u,-1.2,1.2);cx.stroke()}}
+ else{cx.rotate(-.18);
+  if(g=="B"){cx.fillStyle="#fff";cx.beginPath();cx.moveTo(0,0);cx.lineTo(-3*u,-8*u);cx.lineTo(3*u,-8*u);cx.closePath();cx.fill();cx.stroke();cx.fillStyle=col;rr(-9*u,-36*u,18*u,26*u,6*u);cx.stroke();cx.fillStyle="#fff";rr(-5*u,-11*u,10*u,3*u,1)}
+  else if(g=="S"){cx.fillStyle="#8a5a34";rr(-1.6*u,-36*u,3.2*u,24*u,1.5*u);cx.fillStyle=col;cx.beginPath();cx.arc(0,-6*u,8*u,0,7);cx.fill();cx.stroke()}
+  else{cx.fillStyle="#fff";cx.beginPath();cx.moveTo(-3*u,-9*u);cx.lineTo(3*u,-9*u);cx.lineTo(1.2*u,0);cx.lineTo(-1.2*u,0);cx.closePath();cx.fill();cx.stroke();cx.fillStyle="#bfc8ce";rr(-8*u,-35*u,16*u,26*u,3*u);cx.stroke();cx.fillStyle="#2a1810";rr(-3*u,-39*u,6*u,4*u,1)}}
+ cx.restore()}
+function tongs(x,y,u,t){const o=1-t,g=(3+o*8)*u;cx.save();cx.globalAlpha=Math.min(1,t*2.5);cx.strokeStyle="#aeb7be";cx.lineWidth=2.2*u;cx.lineCap="round";cx.beginPath();cx.moveTo(x-2*u,-4*u);cx.lineTo(x-g,y+3*u);cx.moveTo(x+2*u,-4*u);cx.lineTo(x+g,y+3*u);cx.stroke();cx.fillStyle="#8b949b";cx.beginPath();cx.arc(x,-4*u,3*u,0,7);cx.fill();cx.restore()}
+/* ---- foam, whipped cream ---- */
+function fluff(X,W,sc,surf,col,t){const n=Math.max(6,Math.round(W/(7*sc)));cx.fillStyle=col;cx.strokeStyle="rgba(150,115,80,.3)";cx.lineWidth=1;
+ for(let p=0;p<2;p++)for(let i=0;i<=n;i++){const x=X+W*(i+(p?.5:0))/n;if(x>X+W-2||x<X+2)continue;const r=(3.4+((i*5+p*3)%4)*.9)*sc*(p?.8:1),y=surf(x)-r*.55-(p?r*.35:0)+(calm?0:Math.sin(t/900+i*1.7+p)*.5*sc);cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();if(!p){cx.beginPath();cx.arc(x,y,r,Math.PI*1.05,Math.PI*1.95);cx.stroke()}}}
+function dollop(x,y,W,f){const w=W*.4*(.55+.45*f);let yy=y+w*.04,ry=0;cx.fillStyle="#fff";cx.strokeStyle="#d7cbbb";cx.lineWidth=1.1;
+ [[w,.34],[w*.72,.3],[w*.46,.28]].forEach(([rx,k],i)=>{ry=rx*k;yy-=ry*(i?1.25:.9);cx.beginPath();cx.ellipse(x,yy,rx,ry,0,0,7);cx.fill();cx.stroke();cx.beginPath();cx.moveTo(x-rx*.8,yy+ry*.15);cx.quadraticCurveTo(x,yy+ry*1.3,x+rx*.8,yy+ry*.15);cx.stroke()});
+ cx.beginPath();cx.moveTo(x-w*.1,yy);cx.quadraticCurveTo(x-w*.05,yy-w*.3,x+w*.14,yy-w*.34);cx.quadraticCurveTo(x+w*.04,yy-w*.14,x+w*.1,yy);cx.closePath();cx.fill();cx.stroke()}
+/* ---- condensation and frost ---- */
+function dropTo(g,x,y,r,R){if(r>2.3){g.strokeStyle="rgba(255,255,255,.14)";g.lineWidth=r*.7;g.beginPath();g.moveTo(x,y-r-R()*r*5);g.lineTo(x,y);g.stroke()}g.fillStyle="rgba(255,255,255,.14)";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="rgba(40,28,22,.24)";g.lineWidth=.8;g.beginPath();g.arc(x,y,r,.2,Math.PI-.2);g.stroke();g.fillStyle="rgba(255,255,255,.9)";g.beginPath();g.arc(x-r*.35,y-r*.38,Math.max(.5,r*.3),0,7);g.fill()}
+function coldSprite(W,H,dpr,sc){const k=(W|0)+"x"+(H|0)+"x"+dpr;if(cs.k==k)return cs;cs={k,drips:[]};
+ const mk=()=>{const c=document.createElement("canvas");c.width=Math.max(1,Math.round(W*dpr));c.height=Math.max(1,Math.round(H*dpr));const g=c.getContext("2d");g.scale(dpr,dpr);return[c,g]},[d,g]=mk(),[f,h]=mk(),q=Math.max(.8,sc);
+ let s=11;const R=()=>(s=s*16807%2147483647)/2147483647;
+ const gr=h.createLinearGradient(0,H,0,0);gr.addColorStop(0,"rgba(242,251,255,.7)");gr.addColorStop(.5,"rgba(236,248,255,.28)");gr.addColorStop(1,"rgba(236,248,255,0)");h.fillStyle=gr;h.fillRect(0,0,W,H);
+ h.fillStyle="rgba(255,255,255,.75)";for(let i=0,n=W*H/70|0;i<n;i++)h.fillRect(R()*W,H*(1-Math.pow(R(),1.8)),1.1,1.1);
+ h.strokeStyle="rgba(255,255,255,.55)";h.lineWidth=.8;h.lineCap="round";
+ for(let i=0,n=Math.max(8,W/9|0);i<n;i++){let x=R()*W,y=H-R()*H*.55,a=-Math.PI/2+(R()-.5)*1.4;for(let j=0;j<4;j++){const l=(2.5+R()*3.5)*q,nx=x+Math.cos(a)*l,ny=y+Math.sin(a)*l;h.beginPath();h.moveTo(x,y);h.lineTo(nx,ny);h.moveTo(nx,ny);h.lineTo(nx+Math.cos(a+.8)*l*.6,ny+Math.sin(a+.8)*l*.6);h.moveTo(nx,ny);h.lineTo(nx+Math.cos(a-.8)*l*.6,ny+Math.sin(a-.8)*l*.6);h.stroke();x=nx;y=ny}}
+ for(let i=0,n=W*H/330|0;i<n;i++)dropTo(g,R()*W,R()*H,(.9+R()*R()*3.4)*q,R);
+ cs.d=d;cs.f=f;for(let i=0;i<4;i++)cs.drips.push({x:R()*W,y:R()*H,v:7+R()*9,r:(2+R()*1.5)*q});return cs}
+function iced(X,Y,W,H,sc,dpr,dt){const s=coldSprite(W,H,dpr,sc),tg=Math.min(1,.2+.28*(counts.ice||0)+(layers.some(l=>l[0]=="tn")?.2:0));fr+=(tg-fr)*Math.min(1,dt*(calm?9:.35));
+ cx.fillStyle="rgba(225,242,255,.14)";cx.fillRect(X,Y,W,H);cx.globalAlpha=fr;cx.drawImage(s.f,X,Y,W,H);cx.globalAlpha=1;cx.drawImage(s.d,X,Y,W,H);
+ for(const d of s.drips){if(!calm){d.y+=d.v*dt;if(d.y>H+8){d.y=-6;d.x=Math.random()*W;d.v=7+Math.random()*9}}cx.strokeStyle="rgba(255,255,255,.2)";cx.lineWidth=d.r*.8;cx.beginPath();cx.moveTo(X+d.x,Y+d.y-d.r*6);cx.lineTo(X+d.x,Y+d.y);cx.stroke();dropTo(cx,X+d.x,Y+d.y,d.r,()=>0)}}
+/* ---- share card ---- */
+function cupPaint(g,x,y,k,ls,s,line,glass){const[cap,w,h,r,hd]=GL[k],W=w*s,Hh=h*s,R=r*s,l=x-W/2,t=y-Hh,path=()=>{g.beginPath();g.moveTo(l,t);g.lineTo(l+W,t);g.lineTo(l+W,y-R);g.quadraticCurveTo(l+W,y,l+W-R,y);g.lineTo(l+R,y);g.quadraticCurveTo(l,y,l,y-R);g.closePath()};
+ g.fillStyle=line;g.beginPath();g.ellipse(x,y+4*s,W*.72,9*s,0,0,7);g.fill();
+ if(hd){g.strokeStyle=line;g.lineWidth=14*s;g.beginPath();g.arc(l+W,t+Hh*.42,Hh*.2,-1.3,1.3);g.stroke()}
+ g.save();path();g.fillStyle=glass;g.fill();g.clip();let yy=y;for(const[q,v]of ls){const hh=Math.min(1,v/cap)*Hh;g.fillStyle=I[q][1];g.fillRect(l,yy-hh,W,hh);yy-=hh}g.restore();
+ g.strokeStyle=line;g.lineWidth=6*s;path();g.stroke()}
+async function shareCard(o){const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d"),cs2=getComputedStyle(document.documentElement),v=(n,d)=>cs2.getPropertyValue(n).trim()||d;
+ try{await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'),document.fonts.load('600 40px Figtree')]),new Promise(r=>setTimeout(r,700))])}catch(e){}
+ const BG=v("--bg","#efe6da"),PA=v("--panel","#fbf6ef"),INK=v("--ink","#2a1810"),MU=v("--mute","#7d6556"),LN=v("--line","#dccbb8"),GO=v("--gold","#b7802c"),H='"Bricolage Grotesque",Georgia,serif',B='Figtree,system-ui,sans-serif';
+ const T=(s,x,y,f,col,al)=>{g.font=f;g.fillStyle=col;g.textAlign=al||"center";g.fillText(s,x,y)},box=(x,y,w,h,r,f,s)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.fillStyle=f;g.fill();if(s){g.strokeStyle=s;g.lineWidth=3;g.stroke()}};
+ g.fillStyle=BG;g.fillRect(0,0,1080,1350);const gr=g.createLinearGradient(0,1230,0,1350);gr.addColorStop(0,"#a8733f");gr.addColorStop(1,"#6f4526");g.fillStyle=gr;g.fillRect(0,1230,1080,120);g.fillStyle="rgba(255,255,255,.3)";g.fillRect(0,1230,1080,6);
+ box(60,60,960,1110,48,PA,LN);
+ T("HOLD TO POUR",540,150,`800 46px ${H}`,GO);T("Shift complete",540,225,`800 70px ${H}`,INK);
+ T(String(o.avg),540,450,`800 230px ${H}`,INK);T("SHIFT SCORE  /100",540,505,`600 32px ${B}`,MU);
+ [[o.made,"Drinks made"],["$"+o.tips.toFixed(2),"Tips"],[o.lost,"Customers left"]].forEach(([n,l],i)=>{const x=100+i*300;box(x,560,280,170,28,BG,LN);T(String(n),x+140,660,`800 66px ${H}`,INK);T(l,x+140,705,`600 28px ${B}`,MU)});
+ T("BEST DRINK",540,810,`600 30px ${B}`,GO);
+ if(o.best){const n=o.best[0],k=glassOf(n),ls=Object.entries(D.find(d=>d[0]==n)[1]).filter(([q])=>!CNT[q]);cupPaint(g,310,1110,k,ls,Math.min(2.4,260/GL[k][2]),LN,"rgba(255,255,255,.35)");
+  const words=n.split(" "),lines=[];let ln="";for(const w of words){if((ln+" "+w).trim().length>14&&ln){lines.push(ln);ln=w}else ln=(ln+" "+w).trim()}lines.push(ln);
+  lines.forEach((s,i)=>T(s,500,930+i*72,`800 62px ${H}`,INK,"left"));T(o.best[1]+"/100",500,930+lines.length*72+20,`600 48px ${B}`,GO,"left")}
+ else T("No drinks served this shift",540,960,`600 40px ${B}`,MU);
+ T(new Date().toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"}),540,1300,`600 34px ${B}`,"#fbf6ef");return c}
+function sendCard(c,avg,btn){c.toBlob(async b=>{if(!b)return;const f=new File([b],"hold-to-pour-shift.png",{type:"image/png"});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Hold to Pour",text:`I scored ${avg} on my Hold to Pour shift!`});return}}catch(e){if(e&&e.name=="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);if(btn)btn.textContent="Card saved to your downloads"},"image/png")}
+if(window.ResizeObserver)new ResizeObserver(()=>fitCup()).observe($("cup").parentNode);
+
+newShift();home();
+</script></body></html>
